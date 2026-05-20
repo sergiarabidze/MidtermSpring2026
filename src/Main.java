@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.Scanner;
 
+
 public class Main {
     static ArrayList<String> playerNames = new ArrayList<String>();
     static ArrayList<Boolean> humanPlayers = new ArrayList<Boolean>();
@@ -207,7 +208,7 @@ public class Main {
                     for (int i = 0; i < hands.size(); i++) {
                         if (i != currentPlayer) {
                             for (int j = 0; j < hands.get(i).size(); j++) {
-                                points += points(hands.get(i).get(j));
+                                points += CardRules.points(hands.get(i).get(j));
                             }
                         }
                     }
@@ -218,10 +219,10 @@ public class Main {
                     return;
                 }
 
-                if (rank(card).equals("SKIP")) {
+                if (CardRules.rank(card).equals("SKIP")) {
                     next();
                     next();
-                } else if (rank(card).equals("REVERSE")) {
+                } else if (CardRules.rank(card).equals("REVERSE")) {
                     direction = direction * -1;
                     if (playerNames.size() == 2) {
                         next();
@@ -229,7 +230,7 @@ public class Main {
                     } else {
                         next();
                     }
-                } else if (rank(card).equals("DRAW_TWO")) {
+                } else if (CardRules.rank(card).equals("DRAW_TWO")) {
                     next();
                     hands.get(currentPlayer).add(draw());
                     hands.get(currentPlayer).add(draw());
@@ -237,7 +238,7 @@ public class Main {
                         System.out.println(playerNames.get(currentPlayer) + " draws two.");
                     }
                     next();
-                } else if (rank(card).equals("WILD_DRAW_FOUR")) {
+                } else if (CardRules.rank(card).equals("WILD_DRAW_FOUR")) {
                     next();
                     for (int i = 0; i < 4; i++) {
                         hands.get(currentPlayer).add(draw());
@@ -274,21 +275,21 @@ public class Main {
         // Priority 1: DRAW_TWO
         for (int i = 0; i < hand.size(); i++) {
             String card = hand.get(i);
-            if (rank(card).equals("DRAW_TWO") && isLegal(card, upCard, calledColor)) {
+            if (CardRules.rank(card).equals("DRAW_TWO") && isLegal(card, upCard, calledColor)) {
                 return i;
             }
         }
         // Priority 2: SKIP
         for (int i = 0; i < hand.size(); i++) {
             String card = hand.get(i);
-            if (rank(card).equals("SKIP") && isLegal(card, upCard, calledColor)) {
+            if (CardRules.rank(card).equals("SKIP") && isLegal(card, upCard, calledColor)) {
                 return i;
             }
         }
         // Priority 3: NUMBER
         for (int i = 0; i < hand.size(); i++) {
             String card = hand.get(i);
-            if (rank(card).equals("NUMBER") && isLegal(card, upCard, calledColor)) {
+            if (CardRules.rank(card).equals("NUMBER") && isLegal(card, upCard, calledColor)) {
                 return i;
             }
         }
@@ -352,7 +353,7 @@ public class Main {
         int g = 0;
         int b = 0;
         for (int i = 0; i < hand.size(); i++) {
-            String c = color(hand.get(i));
+            String c = CardRules.color(hand.get(i));
             if (c.equals("R")) {
                 r++;
             } else if (c.equals("Y")) {
@@ -378,75 +379,19 @@ public class Main {
         if (card.startsWith("W")) {
             return true;
         }
-        if (color(card).equals(color(up))) {
+        if (CardRules.color(card).equals(CardRules.color(up))) {
             return true;
         }
-        if (!call.equals("") && color(card).equals(call)) {
+        if (!call.equals("") && CardRules.color(card).equals(call)) {
             return true;
         }
-        if (rank(card).equals(rank(up)) && !rank(card).equals("NUMBER")) {
+        if (CardRules.rank(card).equals(CardRules.rank(up)) && !CardRules.rank(card).equals("NUMBER")) {
             return true;
         }
-        if (rank(card).equals("NUMBER") && rank(up).equals("NUMBER") && number(card) == number(up)) {
+        if (CardRules.rank(card).equals("NUMBER") && CardRules.rank(up).equals("NUMBER") && CardRules.number(card) == CardRules.number(up)) {
             return true;
         }
         return false;
-    }
-
-    static String color(String card) {
-        if (card.startsWith("R")) {
-            return "R";
-        }
-        if (card.startsWith("Y")) {
-            return "Y";
-        }
-        if (card.startsWith("G")) {
-            return "G";
-        }
-        if (card.startsWith("B")) {
-            return "B";
-        }
-        return "";
-    }
-
-    static String rank(String card) {
-        if (card.equals("W")) {
-            return "WILD";
-        }
-        if (card.equals("W4")) {
-            return "WILD_DRAW_FOUR";
-        }
-        if (card.endsWith("S")) {
-            return "SKIP";
-        }
-        if (card.endsWith("R")) {
-            return "REVERSE";
-        }
-        if (card.endsWith("+2")) {
-            return "DRAW_TWO";
-        }
-        return "NUMBER";
-    }
-
-    static int number(String card) {
-        if (rank(card).equals("NUMBER")) {
-            return Integer.parseInt(card.substring(1));
-        }
-        return -1;
-    }
-
-    static int points(String card) {
-        String r = rank(card);
-        if (r.equals("NUMBER")) {
-            return number(card);
-        }
-        if (r.equals("SKIP") || r.equals("REVERSE") || r.equals("DRAW_TWO")) {
-            return 20;
-        }
-        if (r.equals("WILD") || r.equals("WILD_DRAW_FOUR")) {
-            return 50;
-        }
-        return 0;
     }
 
     static void next() {
@@ -475,38 +420,38 @@ public class Main {
         int total = 0;
 
         // ── color() ──────────────────────────────────────────────────────────
-        total++; if (color("R5").equals("R"))   passed++; else fail("color: R5 should be R");
-        total++; if (color("Y3").equals("Y"))   passed++; else fail("color: Y3 should be Y");
-        total++; if (color("G+2").equals("G"))  passed++; else fail("color: G+2 should be G");
-        total++; if (color("BS").equals("B"))   passed++; else fail("color: BS should be B");
-        total++; if (color("W").equals(""))     passed++; else fail("color: W should be empty");
-        total++; if (color("W4").equals(""))    passed++; else fail("color: W4 should be empty");
+        total++; if (CardRules.color("R5").equals("R"))   passed++; else fail("color: R5 should be R");
+        total++; if (CardRules.color("Y3").equals("Y"))   passed++; else fail("color: Y3 should be Y");
+        total++; if (CardRules.color("G+2").equals("G"))  passed++; else fail("color: G+2 should be G");
+        total++; if (CardRules.color("BS").equals("B"))   passed++; else fail("color: BS should be B");
+        total++; if (CardRules.color("W").equals(""))     passed++; else fail("color: W should be empty");
+        total++; if (CardRules.color("W4").equals(""))    passed++; else fail("color: W4 should be empty");
 
         // ── rank() ───────────────────────────────────────────────────────────
-        total++; if (rank("R5").equals("NUMBER"))         passed++; else fail("rank: R5 should be NUMBER");
-        total++; if (rank("G0").equals("NUMBER"))         passed++; else fail("rank: G0 should be NUMBER");
-        total++; if (rank("YS").equals("SKIP"))           passed++; else fail("rank: YS should be SKIP");
-        total++; if (rank("BR").equals("REVERSE"))        passed++; else fail("rank: BR should be REVERSE");
-        total++; if (rank("G+2").equals("DRAW_TWO"))      passed++; else fail("rank: G+2 should be DRAW_TWO");
-        total++; if (rank("W").equals("WILD"))            passed++; else fail("rank: W should be WILD");
-        total++; if (rank("W4").equals("WILD_DRAW_FOUR")) passed++; else fail("rank: W4 should be WILD_DRAW_FOUR");
+        total++; if (CardRules.rank("R5").equals("NUMBER"))         passed++; else fail("rank: R5 should be NUMBER");
+        total++; if (CardRules.rank("G0").equals("NUMBER"))         passed++; else fail("rank: G0 should be NUMBER");
+        total++; if (CardRules.rank("YS").equals("SKIP"))           passed++; else fail("rank: YS should be SKIP");
+        total++; if (CardRules.rank("BR").equals("REVERSE"))        passed++; else fail("rank: BR should be REVERSE");
+        total++; if (CardRules.rank("G+2").equals("DRAW_TWO"))      passed++; else fail("rank: G+2 should be DRAW_TWO");
+        total++; if (CardRules.rank("W").equals("WILD"))            passed++; else fail("rank: W should be WILD");
+        total++; if (CardRules.rank("W4").equals("WILD_DRAW_FOUR")) passed++; else fail("rank: W4 should be WILD_DRAW_FOUR");
 
         // ── number() ─────────────────────────────────────────────────────────
-        total++; if (number("R5") == 5)   passed++; else fail("number: R5 should be 5");
-        total++; if (number("B0") == 0)   passed++; else fail("number: B0 should be 0");
-        total++; if (number("G9") == 9)   passed++; else fail("number: G9 should be 9");
-        total++; if (number("YS") == -1)  passed++; else fail("number: YS should be -1");
-        total++; if (number("W4") == -1)  passed++; else fail("number: W4 should be -1");
+        total++; if (CardRules.number("R5") == 5)   passed++; else fail("number: R5 should be 5");
+        total++; if (CardRules.number("B0") == 0)   passed++; else fail("number: B0 should be 0");
+        total++; if (CardRules.number("G9") == 9)   passed++; else fail("number: G9 should be 9");
+        total++; if (CardRules.number("YS") == -1)  passed++; else fail("number: YS should be -1");
+        total++; if (CardRules.number("W4") == -1)  passed++; else fail("number: W4 should be -1");
 
         // ── points() ─────────────────────────────────────────────────────────
-        total++; if (points("R0") == 0)   passed++; else fail("points: R0 should be 0");
-        total++; if (points("G7") == 7)   passed++; else fail("points: G7 should be 7");
-        total++; if (points("B9") == 9)   passed++; else fail("points: B9 should be 9");
-        total++; if (points("YS") == 20)  passed++; else fail("points: YS should be 20");
-        total++; if (points("BR") == 20)  passed++; else fail("points: BR should be 20");
-        total++; if (points("R+2") == 20) passed++; else fail("points: R+2 should be 20");
-        total++; if (points("W") == 50)   passed++; else fail("points: W should be 50");
-        total++; if (points("W4") == 50)  passed++; else fail("points: W4 should be 50");
+        total++; if (CardRules.points("R0") == 0)   passed++; else fail("points: R0 should be 0");
+        total++; if (CardRules.points("G7") == 7)   passed++; else fail("points: G7 should be 7");
+        total++; if (CardRules.points("B9") == 9)   passed++; else fail("points: B9 should be 9");
+        total++; if (CardRules.points("YS") == 20)  passed++; else fail("points: YS should be 20");
+        total++; if (CardRules.points("BR") == 20)  passed++; else fail("points: BR should be 20");
+        total++; if (CardRules.points("R+2") == 20) passed++; else fail("points: R+2 should be 20");
+        total++; if (CardRules.points("W") == 50)   passed++; else fail("points: W should be 50");
+        total++; if (CardRules.points("W4") == 50)  passed++; else fail("points: W4 should be 50");
 
         // ── isLegal: match by color ───────────────────────────────────────────
         total++; if ( isLegal("R2", "R9", ""))  passed++; else fail("legal: same color R");
@@ -593,9 +538,9 @@ public class Main {
         // ── scoring: sum of opponents' hands ─────────────────────────────────
         // Manually verify points accumulation matches what playGame() would do.
         int score = 0;
-        score += points("R9");  // 9
-        score += points("YS");  // 20
-        score += points("W4");  // 50
+        score += CardRules.points("R9");  // 9
+        score += CardRules.points("YS");  // 20
+        score += CardRules.points("W4");  // 50
         total++; if (score == 79) passed++; else fail("scoring: R9+YS+W4 should be 79");
 
         // ── edge case: number card does not match action card of same display ──
