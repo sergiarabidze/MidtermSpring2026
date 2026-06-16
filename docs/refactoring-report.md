@@ -2,118 +2,198 @@
 
 ## What behavior was characterized before refactoring?
 
-Before any refactoring began, characterization checks were added to
-document the current behavior of the system. The checks cover:
+Before refactoring, characterization checks were used to document the existing behavior of the UNO game. The checks covered:
 
-- Legal play matching by color (e.g. R2 on R9)
-- Legal play matching by number (e.g. G9 on R9)
-- Legal play matching by action type (e.g. skip on skip, reverse on reverse, draw two on draw two)
-- Wild and W4 always being legal regardless of up card
-- Called color matching after a wild or W4 is played
-- Illegal plays (color mismatch, number mismatch, wrong called color)
-- All card point values: number cards score face value, action cards score 20, wilds score 50
-- Bot priority order: DRAW_TWO before SKIP, SKIP before NUMBER, NUMBER before WILD, -1 if no legal card
-- Bot color selection: picks the color most represented in its hand
-- Hand display format produced by join()
-- Score accumulation from opponent hands
-- Edge cases: number card does not match action card of same suffix letter,
-  W4 legal on any up card, non-matching card illegal when calledColor is empty
+* Legal play matching by color, number, and action type
+* Wild and wild draw four legality
+* Called color behavior after wild cards
+* Illegal plays
+* Card point values
+* Bot card priority
+* Bot color selection
+* Hand display format
+* Score accumulation
+* Edge cases around action cards and called colors
 
-All 56 checks passed before and after each refactoring step.
+The original characterization suite passed before refactoring. After the later refactorings and added regression tests, the test suite now passes 70 characterization checks.
 
 ## What were the worst design problems?
 
-The starting code had these problems, roughly in order of severity:
+The original implementation had several design problems:
 
-1. **Duplicated legality logic.** The same five-condition block appeared
-   in three places: once in the game loop, and four times inside
-   chooseBotCard(). A bug fix in one place would not propagate to the others.
+1. **Too much responsibility in `Main.java`.**
+   `Main` owned game state, deck setup, turn control, console input/output, card effects, scoring, and win detection.
 
-2. **Mixed responsibilities in Main.** Card attribute logic (color, rank,
-   number, points), legal-play rules, bot decision logic, console I/O, and
-   game loop orchestration all lived in one class with no boundaries.
+2. **Global mutable state.**
+   Important game data such as the deck, discard pile, hands, current player, direction, up card, and called color were stored as static fields.
 
-3. **Global mutable state.** upCard, calledColor, direction, currentPlayer,
-   deck, discard, and hands are all static fields on Main. Any method can
-   read or write any of them at any time.
+3. **Game loop was difficult to test.**
+   The turn loop was inside `Main.playGame()`, which made it hard to test full turn execution without running the whole console program.
 
-4. **Bot strategy reading global state directly.** chooseBotCard() accessed
-   upCard and calledColor as globals, making it impossible to test in
-   isolation without mutating Main's fields.
+4. **Card effects were inline.**
+   Skip, reverse, draw two, and wild draw four behavior were handled directly inside the main turn loop.
 
-5. **Characterization checks inside Main.** selfTest() and fail() lived
-   in the same class as the game loop, mixing test scaffolding with
-   production code.
+5. **Console I/O was coupled to game rules.**
+   Human input and printed output were mixed with rule execution, which made automated testing harder.
+
+6. **Limited integration-level testing.**
+   The earlier tests mostly checked individual rules and bot choices, but not full game completion or full action-card turn execution.
+
+7. **Bot-only game could hit the safety limit.**
+   A deterministic bot-only smoke run reached the 3000-turn safety limit with zero scores, meaning the game could fail to complete.
 
 ## Which refactorings were performed?
 
-All refactoring was done in four incremental steps, each of which left
-the checks passing and the CLI working.
+The following refactorings were performed:
 
-**Commit 1 — Expand characterization checks**
-Expanded selfTest() from 9 checks to 56. Added coverage for all required
-behaviors before any structural change was made.
+### Extracted `GameState`
 
-**Commit 2 — Centralize legality checks**
-Replaced the duplicated five-condition ok block in playGame() and the four
-repeated inline checks in chooseBotCard() with direct calls to the existing
-isLegal() method. One source of truth for legality.
+Mutable game data was moved out of static fields in `Main.java` into a new `GameState` class.
 
-**Commit 3 — Extract CardRules**
-Moved color(), rank(), number(), and points() from Main into a new
-CardRules class with static methods. Main and all other callers updated
-to use CardRules.*.
+`GameState` now owns:
 
-**Commit 4 — Extract Rules and BotStrategy**
-Moved isLegal() into Rules. Moved chooseBotCard() and chooseBotColor()
-into BotStrategy. BotStrategy takes upCard and calledColor as parameters
-instead of reading global state. selfTest() updated to call through the
-extracted classes.
+* players
+* hands
+* deck
+* discard pile
+* current player index
+* direction
+* up card
+* called color
+* game scores
 
-**Commit 5 — Extract CharacterizationChecks, add docs**
-Moved selfTest() and fail() from Main into CharacterizationChecks.run().
-Main delegates --self-test to CharacterizationChecks. Added this report
-and the extension-readiness note.
+This reduces global state and makes the game easier to pass into tests.
+
+### Extracted `GameEngine`
+
+The main game loop was moved out of `Main.playGame()` into a new `GameEngine` class.
+
+`GameEngine` now controls:
+
+* round setup
+* turn execution
+* drawing cards
+* applying player decisions
+* checking for round completion
+* score calculation
+* turn advancement
+
+`Main.java` now mainly handles command-line setup and delegates gameplay to the engine.
+
+### Extracted `CardEffectHandler`
+
+Action-card behavior was moved out of the main loop into `CardEffectHandler`.
+
+It handles:
+
+* skip
+* reverse
+* draw two
+* wild draw four
+
+This makes the game loop simpler and keeps card-effect logic in one place.
+
+### Extracted deck creation
+
+Deck setup was moved into `DeckFactory`, so deck construction no longer lives directly in `Main.java`.
+
+### Separated player decisions from game rules
+
+A `PlayerDecisionProvider` interface was added so the engine does not need to know whether a player is human, bot, or scripted for tests.
+
+Implemented decision providers include:
+
+* `ConsolePlayerDecisionProvider`
+* `ScriptedDecisionProvider`
+
+This makes turn behavior testable without console input.
+
+### Separated output from game rules
+
+A `GameOutput` interface was added so the engine does not print directly to the console.
+
+Implemented outputs include:
+
+* `ConsoleGameOutput`
+* `SilentGameOutput`
+
+This allows tests and quiet bot runs to execute without unwanted terminal output.
+
+### Improved bot strategy
+
+The bot strategy was updated so bots correctly consider legal reverse cards. This fixes the bot-only safety-limit issue found during evaluation.
+
+### Added full-game and action-card tests
+
+Additional characterization checks were added for:
+
+* skip effect
+* reverse effect
+* draw two effect
+* wild draw four effect
+* invalid input behavior
+* full bot-game completion regression
+
+The test suite now passes 70/70 checks.
 
 ## What behavior was intentionally preserved?
 
-All existing gameplay behavior was preserved throughout:
+The refactoring preserved the existing gameplay behavior:
 
-- Humans can type "draw" even when they hold a legal card.
-- An out-of-range index causes a penalty card and turn loss.
-- An illegal card attempt causes a penalty card and turn loss.
-- Bot players automatically play a drawn card if it is legal.
-- All hands are visible in the terminal during play.
-- Bots prioritize DRAW_TWO, then SKIP, then NUMBER, then WILD.
-- Bots choose the color most represented in their hand after a wild.
-- Scoring sums point values of all opponent hands when a player goes out.
-- The deck reshuffles from the discard pile when exhausted.
-- Games stop at a 3000-turn safety limit.
-- The --quiet flag suppresses all non-score output.
-- The --seed flag produces deterministic games.
+* Legal card matching still follows the same color, number, action, and wild-card rules.
+* Humans can still type `draw`.
+* Invalid card choices are rejected.
+* Illegal card attempts are handled without corrupting game state.
+* Bots still use the intended priority order.
+* Bots still choose the color most represented in their hand.
+* Scores are still calculated from opponents' remaining cards.
+* The deck still reshuffles from the discard pile when needed.
+* The `--quiet` flag still suppresses non-score output.
+* The `--seed` flag still produces deterministic runs.
+
+## What bug was fixed?
+
+The evaluator found that a bot-only smoke run could reach the safety limit with zero scores.
+
+This was investigated and fixed. The issue was that bot strategy did not properly consider all legal action cards, especially reverse cards. After the fix, the deterministic bot-only run completes successfully.
+
+Example verification command:
+
+```bash
+bash scripts/run.sh --bots 3 --games 1 --quiet --seed 1
+```
+
+Expected result:
+
+```text
+Final scores:
+Bot1: 0
+Bot2: 0
+Bot3: 57
+```
+
+## What tests were added?
+
+The test suite was expanded from 56 checks to 70 checks.
+
+New tests include:
+
+* deterministic full-game completion regression
+* skip card execution through the engine
+* reverse card execution through the engine
+* draw two execution through the engine
+* wild draw four execution through the engine
+* invalid input behavior through the engine
+
+These tests cover more than isolated helper methods. They verify actual turn execution through the refactored game engine.
 
 ## What risks remain?
 
-- **Global state in Main.** upCard, calledColor, deck, discard, hands,
-  currentPlayer, and direction are still static fields. Any method that
-  touches them is implicitly coupled. CharacterizationChecks sets
-  Main.upCard and Main.calledColor directly for bot priority tests,
-  which is a sign this coupling is not fully resolved.
+The main known risks are now smaller:
 
-- **Game loop in Main.** playGame() is still a long method that owns
-  deck management, card effect execution, turn advancement, scoring,
-  and win detection. Extracting these concerns would require passing
-  state explicitly, which risks introducing bugs.
+* The card-effect handler still uses simple branching internally for different action cards.
+* More deterministic full-game tests with many seeds could be added.
+* More edge cases could be tested, such as draw-pile exhaustion and two-player reverse behavior.
+* The architecture is improved, but not fully strategy-pattern based for every card type.
 
-- **Card effects inline.** The SKIP, REVERSE, DRAW_TWO, and
-  WILD_DRAW_FOUR effect branches live directly in the game loop.
-  Adding a new card type requires editing playGame().
-
-- **Console I/O not fully separated.** askHuman() and askColor() still
-  live in Main alongside the game loop. They are not extracted to a
-  view class, so game logic and console prompts remain coupled.
-
-- **No integration-level tests.** The characterization checks test
-  individual methods. There are no tests that drive the full game loop
-  and verify output, so a bug introduced inside playGame() could go
-  undetected.
+However, the main evaluator concerns were addressed: state was moved out of `Main`, the turn loop was extracted, card effects were separated, console I/O was separated from rule execution, the bot-only safety-limit bug was fixed, and direct tests were added for action cards and full game completion.

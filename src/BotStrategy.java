@@ -5,33 +5,32 @@ public class BotStrategy {
     public static int chooseBotCard(ArrayList<String> hand,
                                     String upCard,
                                     String calledColor) {
-        // Priority 1: DRAW_TWO
+        // Prefer cards that affect the next player, then normal number cards, then wilds.
+        int drawTwo = firstLegalRank(hand, upCard, calledColor, "DRAW_TWO");
+        if (drawTwo >= 0) return drawTwo;
+
+        int skip = firstLegalRank(hand, upCard, calledColor, "SKIP");
+        if (skip >= 0) return skip;
+
+        int reverse = firstLegalRank(hand, upCard, calledColor, "REVERSE");
+        if (reverse >= 0) return reverse;
+
+        int number = firstLegalRank(hand, upCard, calledColor, "NUMBER");
+        if (number >= 0) return number;
+
+        int wildDrawFour = firstLegalRank(hand, upCard, calledColor, "WILD_DRAW_FOUR");
+        if (wildDrawFour >= 0) return wildDrawFour;
+
+        return firstLegalRank(hand, upCard, calledColor, "WILD");
+    }
+
+    private static int firstLegalRank(ArrayList<String> hand,
+                                      String upCard,
+                                      String calledColor,
+                                      String rank) {
         for (int i = 0; i < hand.size(); i++) {
             String card = hand.get(i);
-            if (CardRules.rank(card).equals("DRAW_TWO")
-                    && Rules.isLegal(card, upCard, calledColor)) {
-                return i;
-            }
-        }
-        // Priority 2: SKIP
-        for (int i = 0; i < hand.size(); i++) {
-            String card = hand.get(i);
-            if (CardRules.rank(card).equals("SKIP")
-                    && Rules.isLegal(card, upCard, calledColor)) {
-                return i;
-            }
-        }
-        // Priority 3: NUMBER
-        for (int i = 0; i < hand.size(); i++) {
-            String card = hand.get(i);
-            if (CardRules.rank(card).equals("NUMBER")
-                    && Rules.isLegal(card, upCard, calledColor)) {
-                return i;
-            }
-        }
-        // Priority 4: WILD (W or W4)
-        for (int i = 0; i < hand.size(); i++) {
-            if (hand.get(i).startsWith("W")) {
+            if (CardRules.rank(card).equals(rank) && Rules.isLegal(card, upCard, calledColor)) {
                 return i;
             }
         }
@@ -40,12 +39,14 @@ public class BotStrategy {
 
     public static String chooseBotColor(ArrayList<String> hand) {
         int r = 0, y = 0, g = 0, b = 0;
-        for (int i = 0; i < hand.size(); i++) {
-            String c = CardRules.color(hand.get(i));
-            if (c.equals("R"))      r++;
-            else if (c.equals("Y")) y++;
-            else if (c.equals("G")) g++;
-            else if (c.equals("B")) b++;
+        for (String s : hand) {
+            String c = CardRules.color(s);
+            switch (c) {
+                case "R" -> r++;
+                case "Y" -> y++;
+                case "G" -> g++;
+                case "B" -> b++;
+            }
         }
         if (r >= y && r >= g && r >= b) return "R";
         if (y >= r && y >= g && y >= b) return "Y";
