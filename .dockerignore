@@ -1,0 +1,8 @@
+target/
+logs/
+out/
+*.class
+.git/
+.idea/
+*.iml
+assignment4.patch

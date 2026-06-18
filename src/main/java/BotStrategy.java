@@ -42,10 +42,20 @@ public class BotStrategy {
         for (String s : hand) {
             String c = CardRules.color(s);
             switch (c) {
-                case "R" -> r++;
-                case "Y" -> y++;
-                case "G" -> g++;
-                case "B" -> b++;
+                case "R":
+                    r++;
+                    break;
+                case "Y":
+                    y++;
+                    break;
+                case "G":
+                    g++;
+                    break;
+                case "B":
+                    b++;
+                    break;
+                default:
+                    break;
             }
         }
         if (r >= y && r >= g && r >= b) return "R";

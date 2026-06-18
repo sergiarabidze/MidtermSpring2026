@@ -1,25 +1,54 @@
-# Midterm UNO CLI
+# UNO CLI
 
-This is a standalone CLI UNO-like game.
+This is a command-line UNO-like game. Assignment 4 adds Maven build support, automated test execution through Maven, Java logging, Docker support, and exact build/run documentation.
 
-The code is written as plausible feature-grown Java: almost everything lives in one procedural `Main` class. It works, but it has mixed responsibilities, duplicated rule logic, primitive-heavy card handling, global state, and condition-heavy gameplay code. The goal is to refactor it safely, not rewrite it.
+## Requirements
 
-## Compile
+- Java JDK 8 or newer
+- Maven 3.8 or newer
+- Docker, only for Docker commands
+
+Check Java and Maven:
 
 ```bash
-scripts/compile.sh
+java -version
+mvn -version
 ```
 
-## Run Bot Games
+## Local Build
+
+Compile the project:
 
 ```bash
-scripts/run.sh --bots 3 --games 5 --quiet
+mvn compile
 ```
 
-## Run Interactive Game
+## Local Test
+
+Run the existing characterization checks through Maven/JUnit:
 
 ```bash
-scripts/run.sh --human --bots 2 --games 1
+mvn test
+```
+
+The same self-test can also be run directly after packaging:
+
+```bash
+java -jar target/uno-cli-1.0.0.jar --self-test
+```
+
+## Local Run
+
+Run a quiet bot game through Maven:
+
+```bash
+mvn exec:java -Dexec.args="--bots 3 --games 1 --quiet --seed 1"
+```
+
+Run an interactive game:
+
+```bash
+mvn exec:java -Dexec.args="--human --bots 2 --games 1"
 ```
 
 Card input examples:
@@ -34,38 +63,76 @@ W4   wild draw four
 draw draw a card
 ```
 
-## Characterization Checks
+## Package Creation
+
+Create the runnable JAR:
 
 ```bash
+mvn package
+```
+
+Run the packaged application:
+
+```bash
+java -jar target/uno-cli-1.0.0.jar --bots 3 --games 1 --quiet --seed 1
+```
+
+## Logging
+
+The game uses `java.util.logging`.
+
+Logged event types include:
+
+- game start
+- player turn
+- card played
+- card drawn
+- invalid input
+- round end
+- game end
+
+Logs are written to:
+
+```text
+logs/uno.log
+```
+
+Normal CLI output is still printed separately for players.
+
+## Docker Build
+
+Build the Docker image:
+
+```bash
+docker build -t uno-cli .
+```
+
+## Docker Run
+
+Run the default bot game:
+
+```bash
+docker run --rm uno-cli
+```
+
+Run with custom arguments:
+
+```bash
+docker run --rm uno-cli --bots 3 --games 1 --quiet --seed 1
+```
+
+## Legacy Scripts
+
+The old scripts are still available for simple local use:
+
+```bash
+scripts/compile.sh
+scripts/run.sh --bots 3 --games 1 --quiet --seed 1
 scripts/test.sh
 ```
 
-## Submission
-
-Submit your work through GitHub:
-
-1. Fork this repository to your GitHub account.
-2. Clone your fork locally.
-3. Complete the midterm work in your fork.
-4. Commit your changes with clear commit messages.
-5. Push your branch to GitHub.
-6. Open a pull request from your fork back to the original repository.
-
-Your pull request must include:
-
-* refactored source code
-* characterization tests
-* `docs/refactoring-report.md`
-* `docs/extension-readiness.md`
-
-Do not submit a zip file instead of a pull request unless the instructor explicitly asks for it.
+For Assignment 4 grading, prefer the Maven and Docker commands above.
 
 ## Rules
 
-See `docs/rules.html` for the implemented game rules.
-
-## Midterm Materials
-
-* `docs/midterm-exam.md`: midterm brief
-* `docs/rubric.md`: grading rubric
-* `docs/refactoring-guide.md`: suggested refactoring path
+See `docs/rules.html` for the currently implemented game rules.

@@ -1,20 +1,6 @@
-# Compiled output
-*.class
+target/
+logs/
 out/
-
-# IntelliJ IDEA
+*.class
 .idea/
 *.iml
-*.iws
-*.ipr
-
-# VS Code
-.vscode/
-
-# macOS
-.DS_Store
-
-# Eclipse
-.classpath
-.project
-.settings/

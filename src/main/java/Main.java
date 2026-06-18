@@ -4,6 +4,7 @@ import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) {
+        GameLogger.configure();
         int bots = 3;
         int games = 1;
         boolean human = false;
@@ -38,6 +39,8 @@ public class Main {
             return;
         }
 
+        GameLogger.gameStart(state.playerCount(), games, seed);
+
         Random random = new Random(seed);
         Scanner scanner = new Scanner(System.in);
         GameOutput output = new ConsoleGameOutput(quiet);
@@ -50,6 +53,8 @@ public class Main {
             }
             engine.playNewRound();
         }
+
+        GameLogger.gameEnd(games);
 
         System.out.println("\nFinal scores:");
         for (int i = 0; i < state.playerCount(); i++) {

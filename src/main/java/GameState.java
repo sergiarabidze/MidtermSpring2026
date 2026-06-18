@@ -79,7 +79,7 @@ public class GameState {
         if (deck.isEmpty()) {
             return null;
         }
-        return deck.removeFirst();
+        return deck.remove(0);
     }
 
     public void drawCards(int playerIndex, int count, Random random) {

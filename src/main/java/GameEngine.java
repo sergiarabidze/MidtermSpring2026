@@ -43,6 +43,7 @@ public class GameEngine {
         if (!state.hasWinner()) {
             state.markSafetyLimitReached();
             output.line("Game stopped at safety limit.");
+            GameLogger.roundEnd("none", 0, state.turnsTaken());
         }
         return new GameResult(state.winner(), state.lastRoundPoints(), state.turnsTaken(), state.safetyLimitReached());
     }
@@ -54,6 +55,7 @@ public class GameEngine {
         ArrayList<String> hand = state.hand(player);
 
         output.turnHeader(state, name, hand);
+        GameLogger.playerTurn(name, hand.size(), state.upCard(), state.calledColor());
 
         int chosen = decisions.chooseCard(state, player);
         if (chosen == -1) {
@@ -67,7 +69,9 @@ public class GameEngine {
 
         if (chosen >= hand.size()) {
             output.line(name + " selected an invalid index and draws a penalty card.");
+            GameLogger.invalidInput(name + " selected card index " + chosen);
             state.drawCards(player, 1, random);
+            GameLogger.cardDrawn(name, 1);
             state.advanceTurn();
             return;
         }
@@ -75,7 +79,9 @@ public class GameEngine {
         String card = hand.get(chosen);
         if (!Rules.isLegal(card, state.upCard(), state.calledColor())) {
             output.line(name + " tried illegal card " + card + " and draws a penalty card.");
+            GameLogger.invalidInput(name + " tried illegal card " + card);
             state.drawCards(player, 1, random);
+            GameLogger.cardDrawn(name, 1);
             state.advanceTurn();
             return;
         }
@@ -91,6 +97,7 @@ public class GameEngine {
         }
         hand.add(drawn);
         output.line(name + " draws " + drawn);
+        GameLogger.cardDrawn(name, 1);
         if (Rules.isLegal(drawn, state.upCard(), state.calledColor())
                 && decisions.shouldPlayDrawnCard(state, player, drawn)) {
             return hand.size() - 1;
@@ -106,6 +113,7 @@ public class GameEngine {
         state.setUpCard(card);
         state.setCalledColor("");
         output.line(name + " plays " + card);
+        GameLogger.cardPlayed(name, card);
 
         if (CardRules.rank(card).equals("WILD") || CardRules.rank(card).equals("WILD_DRAW_FOUR")) {
             String called = decisions.chooseColor(state, player);
@@ -120,6 +128,7 @@ public class GameEngine {
         if (hand.isEmpty()) {
             state.finishRound(player);
             output.line(name + " wins and scores " + state.lastRoundPoints());
+            GameLogger.roundEnd(name, state.lastRoundPoints(), state.turnsTaken());
             return;
         }
 

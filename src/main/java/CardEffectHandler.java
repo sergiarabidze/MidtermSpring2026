@@ -14,11 +14,21 @@ public class CardEffectHandler {
     public void apply(String card) {
         String rank = CardRules.rank(card);
         switch (rank) {
-            case "SKIP" -> skipNextPlayer();
-            case "REVERSE" -> reverseDirection();
-            case "DRAW_TWO" -> drawForNextPlayer(2, "draws two.");
-            case "WILD_DRAW_FOUR" -> drawForNextPlayer(4, "draws four.");
-            default -> state.advanceTurn();
+            case "SKIP":
+                skipNextPlayer();
+                break;
+            case "REVERSE":
+                reverseDirection();
+                break;
+            case "DRAW_TWO":
+                drawForNextPlayer(2, "draws two.");
+                break;
+            case "WILD_DRAW_FOUR":
+                drawForNextPlayer(4, "draws four.");
+                break;
+            default:
+                state.advanceTurn();
+                break;
         }
     }
 
@@ -42,6 +52,7 @@ public class CardEffectHandler {
         int target = state.currentPlayer();
         state.drawCards(target, count, random);
         output.line(state.playerName(target) + " " + message);
+        GameLogger.cardDrawn(state.playerName(target), count);
         state.advanceTurn();
     }
 }

@@ -14,6 +14,7 @@ public class ConsoleInput {
                 if (index >= 0 && index < hand.size()) {
                     return index;
                 }
+                GameLogger.invalidInput("card index out of range: " + input);
             } catch (Exception ignored) {
             }
             for (int i = 0; i < hand.size(); i++) {
@@ -22,9 +23,11 @@ public class ConsoleInput {
                         return i;
                     }
                     System.out.println("That card is not legal.");
+                    GameLogger.invalidInput("illegal card selected by code: " + input);
                 }
             }
             System.out.println("Card not found.");
+            GameLogger.invalidInput("card not found: " + input);
         }
     }
 
@@ -39,20 +42,19 @@ public class ConsoleInput {
             System.out.print("Call color R/Y/G/B: ");
             String input = scanner.nextLine().trim().toUpperCase();
             switch (input) {
-                case "R" -> {
+                case "R":
                     return "R";
-                }
-                case "Y" -> {
+                case "Y":
                     return "Y";
-                }
-                case "G" -> {
+                case "G":
                     return "G";
-                }
-                case "B" -> {
+                case "B":
                     return "B";
-                }
+                default:
+                    System.out.println("Bad color.");
+                    GameLogger.invalidInput("bad color call: " + input);
+                    break;
             }
-            System.out.println("Bad color.");
         }
     }
 }
