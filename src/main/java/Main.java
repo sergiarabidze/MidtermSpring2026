@@ -1,3 +1,5 @@
+import java.sql.Timestamp;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.Scanner;
@@ -9,6 +11,11 @@ public class Main {
         int games = 1;
         boolean human = false;
         boolean quiet = false;
+        boolean noSave = false;
+        boolean showHistory = false;
+        boolean showWins = false;
+        boolean showHighScores = false;
+        String jdbcUrl = null;
         long seed = System.currentTimeMillis();
 
         for (int i = 0; i < args.length; i++) {
@@ -20,15 +27,39 @@ public class Main {
                 human = true;
             } else if (args[i].equals("--quiet")) {
                 quiet = true;
+            } else if (args[i].equals("--no-save")) {
+                noSave = true;
+            } else if (args[i].equals("--history")) {
+                showHistory = true;
+            } else if (args[i].equals("--wins")) {
+                showWins = true;
+            } else if (args[i].equals("--high-scores")) {
+                showHighScores = true;
+            } else if (args[i].equals("--db") && i + 1 < args.length) {
+                jdbcUrl = args[++i];
             } else if (args[i].equals("--seed") && i + 1 < args.length) {
                 seed = Long.parseLong(args[++i]);
             } else if (args[i].equals("--self-test")) {
                 CharacterizationChecks.run();
                 return;
             } else if (args[i].equals("--help")) {
-                System.out.println("Usage: scripts/run.sh [--bots N] [--games N] [--human] [--quiet] [--seed N]");
+                printUsage();
                 return;
             }
+        }
+
+        if (showHistory || showWins || showHighScores) {
+            GameHistoryRepository repository = GameHistoryRepository.defaultRepository(jdbcUrl);
+            if (showHistory) {
+                printRecentGames(repository.recentGames(10));
+            }
+            if (showWins) {
+                printWinCounts(repository.playerWinCounts());
+            }
+            if (showHighScores) {
+                printHighScores(repository.highestScores(10));
+            }
+            return;
         }
 
         GameState state = new GameState();
@@ -41,6 +72,8 @@ public class Main {
 
         GameLogger.gameStart(state.playerCount(), games, seed);
 
+        Timestamp startedAt = new Timestamp(System.currentTimeMillis());
+        ArrayList<RoundHistory> roundHistory = new ArrayList<RoundHistory>();
         Random random = new Random(seed);
         Scanner scanner = new Scanner(System.in);
         GameOutput output = new ConsoleGameOutput(quiet);
@@ -51,7 +84,8 @@ public class Main {
             if (!quiet) {
                 System.out.println("\n=== Game " + g + " ===");
             }
-            engine.playNewRound();
+            GameResult result = engine.playNewRound();
+            roundHistory.add(new RoundHistory(g, result.winner(), result.points(), result.turnsTaken(), result.safetyLimitReached()));
         }
 
         GameLogger.gameEnd(games);
@@ -60,9 +94,67 @@ public class Main {
         for (int i = 0; i < state.playerCount(); i++) {
             System.out.println(state.playerName(i) + ": " + state.score(i));
         }
+
+        if (!noSave) {
+            Timestamp completedAt = new Timestamp(System.currentTimeMillis());
+            GameHistorySnapshot snapshot = GameHistorySnapshot.fromState(state, roundHistory, seed, startedAt, completedAt);
+            GameHistoryRepository repository = GameHistoryRepository.defaultRepository(jdbcUrl);
+            long gameId = repository.saveGame(snapshot);
+            System.out.println("Saved game history id: " + gameId);
+        }
     }
 
     static String join(List<String> cards) {
         return GameState.formatHand(cards);
+    }
+
+    private static void printUsage() {
+        System.out.println("Usage: java -jar target/uno-cli-1.0.0.jar [--bots N] [--games N] [--human] [--quiet] [--seed N]");
+        System.out.println("       java -jar target/uno-cli-1.0.0.jar --history");
+        System.out.println("       java -jar target/uno-cli-1.0.0.jar --wins");
+        System.out.println("       java -jar target/uno-cli-1.0.0.jar --high-scores");
+        System.out.println("Options:");
+        System.out.println("  --no-save        run a game without saving history");
+        System.out.println("  --db JDBC_URL    use a custom H2 JDBC URL");
+    }
+
+    private static void printRecentGames(List<RecentGameReport> games) {
+        System.out.println("Recent games:");
+        if (games.isEmpty()) {
+            System.out.println("No saved games found.");
+            return;
+        }
+        for (RecentGameReport game : games) {
+            System.out.println("#" + game.getGameId()
+                    + " completed=" + game.getCompletedAt()
+                    + " winner=" + game.getWinnerName()
+                    + " rounds=" + game.getRoundsPlayed()
+                    + " winningScore=" + game.getWinningScore());
+        }
+    }
+
+    private static void printWinCounts(List<PlayerWinReport> wins) {
+        System.out.println("Player win counts:");
+        if (wins.isEmpty()) {
+            System.out.println("No players found.");
+            return;
+        }
+        for (PlayerWinReport win : wins) {
+            System.out.println(win.getPlayerName() + ": " + win.getWinCount());
+        }
+    }
+
+    private static void printHighScores(List<HighScoreReport> scores) {
+        System.out.println("Highest scores:");
+        if (scores.isEmpty()) {
+            System.out.println("No scores found.");
+            return;
+        }
+        for (HighScoreReport score : scores) {
+            System.out.println(score.getPlayerName()
+                    + ": " + score.getScore()
+                    + " in game #" + score.getGameId()
+                    + " completed=" + score.getCompletedAt());
+        }
     }
 }

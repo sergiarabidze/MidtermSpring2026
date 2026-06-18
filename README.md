@@ -136,3 +136,45 @@ For Assignment 4 grading, prefer the Maven and Docker commands above.
 ## Rules
 
 See `docs/rules.html` for the currently implemented game rules.
+
+## Assignment 5 Persistence
+
+Assignment 5 adds H2 + MyBatis persistence for game history. Normal game runs automatically save players, completed game records, rounds, final per-player scores, winners, and timestamps.
+
+The default local database file is:
+
+```text
+data/uno-history.mv.db
+```
+
+Run a game and save history:
+
+```bash
+java -jar target/uno-cli-1.0.0.jar --bots 3 --games 1 --quiet --seed 1
+```
+
+Run without saving history:
+
+```bash
+java -jar target/uno-cli-1.0.0.jar --bots 3 --games 1 --quiet --seed 1 --no-save
+```
+
+List recent games:
+
+```bash
+java -jar target/uno-cli-1.0.0.jar --history
+```
+
+Show player win counts:
+
+```bash
+java -jar target/uno-cli-1.0.0.jar --wins
+```
+
+Show highest scores:
+
+```bash
+java -jar target/uno-cli-1.0.0.jar --high-scores
+```
+
+Persistence details are documented in `docs/database.md`.

@@ -1,6 +1,12 @@
 target/
 logs/
+data/
 out/
 *.class
+*.mv.db
+*.trace.db
 .idea/
 *.iml
+assignment4.patch
+assignment5.patch
+apply_assignment5.ps1
