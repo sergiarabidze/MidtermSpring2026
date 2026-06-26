@@ -178,3 +178,26 @@ java -jar target/uno-cli-1.0.0.jar --high-scores
 ```
 
 Persistence details are documented in `docs/database.md`.
+
+
+## Final Project Rules And Reports
+
+Final-project rule documentation:
+
+```text
+docs/rules-supported.md
+docs/final-report.md
+```
+
+Run a multi-round target-score game:
+
+```bash
+java -jar target/uno-cli-1.0.0.jar --bots 3 --games 20 --target-score 500
+```
+
+Run all tests, including final-project rules and persistence tests:
+
+```bash
+mvn test
+```
+

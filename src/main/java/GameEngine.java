@@ -122,7 +122,15 @@ public class GameEngine {
         }
 
         if (hand.size() == 1) {
-            output.line(name + " says UNO!");
+            boolean calledUno = decisions.shouldCallUno(state, player, card);
+            if (calledUno) {
+                output.line(name + " says UNO!");
+            } else {
+                output.line(name + " missed UNO and draws two penalty cards.");
+                GameLogger.invalidInput(name + " missed UNO call");
+                state.drawCards(player, 2, random);
+                GameLogger.cardDrawn(name, 2);
+            }
         }
 
         if (hand.isEmpty()) {

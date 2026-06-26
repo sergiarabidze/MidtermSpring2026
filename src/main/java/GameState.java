@@ -4,11 +4,11 @@ import java.util.List;
 import java.util.Random;
 
 public class GameState {
-    private final ArrayList<String> playerNames = new ArrayList<>();
-    private final ArrayList<Boolean> humanPlayers = new ArrayList<>();
-    private final ArrayList<ArrayList<String>> hands = new ArrayList<>();
-    private final ArrayList<String> deck = new ArrayList<>();
-    private final ArrayList<String> discard = new ArrayList<>();
+    private final ArrayList<String> playerNames = new ArrayList<String>();
+    private final ArrayList<Boolean> humanPlayers = new ArrayList<Boolean>();
+    private final ArrayList<ArrayList<String>> hands = new ArrayList<ArrayList<String>>();
+    private final ArrayList<String> deck = new ArrayList<String>();
+    private final ArrayList<String> discard = new ArrayList<String>();
     private final int[] scores = new int[10];
 
     private int currentPlayer = 0;
@@ -24,11 +24,18 @@ public class GameState {
         playerNames.clear();
         humanPlayers.clear();
         hands.clear();
+        resetScores();
         if (human) {
             addPlayer("You", true);
         }
         for (int i = 1; i <= bots; i++) {
             addPlayer("Bot" + i, false);
+        }
+    }
+
+    private void resetScores() {
+        for (int i = 0; i < scores.length; i++) {
+            scores[i] = 0;
         }
     }
 
@@ -54,7 +61,7 @@ public class GameState {
             }
         }
         upCard = draw(random);
-        while (upCard != null && upCard.startsWith("W")) {
+        while (upCard != null && (upCard.equals("W") || upCard.equals("W4"))) {
             discard.add(upCard);
             upCard = draw(random);
         }
@@ -125,6 +132,30 @@ public class GameState {
             }
         }
         return points;
+    }
+
+    public int leadingPlayerIndex() {
+        if (playerCount() == 0) {
+            return -1;
+        }
+        int bestIndex = 0;
+        int bestScore = scores[0];
+        for (int i = 1; i < playerCount(); i++) {
+            if (scores[i] > bestScore) {
+                bestIndex = i;
+                bestScore = scores[i];
+            }
+        }
+        return bestIndex;
+    }
+
+    public int leadingScore() {
+        int leader = leadingPlayerIndex();
+        return leader >= 0 ? scores[leader] : 0;
+    }
+
+    public boolean hasScoreAtLeast(int targetScore) {
+        return targetScore > 0 && leadingScore() >= targetScore;
     }
 
     public void incrementTurnsTaken() {

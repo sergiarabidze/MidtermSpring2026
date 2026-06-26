@@ -9,6 +9,7 @@ public class Main {
         GameLogger.configure();
         int bots = 3;
         int games = 1;
+        int targetScore = 0;
         boolean human = false;
         boolean quiet = false;
         boolean noSave = false;
@@ -23,6 +24,8 @@ public class Main {
                 bots = Integer.parseInt(args[++i]);
             } else if (args[i].equals("--games") && i + 1 < args.length) {
                 games = Integer.parseInt(args[++i]);
+            } else if (args[i].equals("--target-score") && i + 1 < args.length) {
+                targetScore = Integer.parseInt(args[++i]);
             } else if (args[i].equals("--human")) {
                 human = true;
             } else if (args[i].equals("--quiet")) {
@@ -70,7 +73,12 @@ public class Main {
             return;
         }
 
-        GameLogger.gameStart(state.playerCount(), games, seed);
+        int maxRounds = games;
+        if (targetScore > 0 && maxRounds < 1) {
+            maxRounds = 100;
+        }
+
+        GameLogger.gameStart(state.playerCount(), maxRounds, seed);
 
         Timestamp startedAt = new Timestamp(System.currentTimeMillis());
         ArrayList<RoundHistory> roundHistory = new ArrayList<RoundHistory>();
@@ -80,19 +88,33 @@ public class Main {
         PlayerDecisionProvider decisions = new ConsolePlayerDecisionProvider(scanner);
         GameEngine engine = new GameEngine(state, decisions, output, random);
 
-        for (int g = 1; g <= games; g++) {
+        int roundsPlayed = 0;
+        for (int g = 1; g <= maxRounds; g++) {
             if (!quiet) {
-                System.out.println("\n=== Game " + g + " ===");
+                System.out.println("\n=== Round " + g + " ===");
             }
             GameResult result = engine.playNewRound();
+            roundsPlayed++;
             roundHistory.add(new RoundHistory(g, result.winner(), result.points(), result.turnsTaken(), result.safetyLimitReached()));
+
+            if (targetScore > 0 && state.hasScoreAtLeast(targetScore)) {
+                break;
+            }
         }
 
-        GameLogger.gameEnd(games);
+        GameLogger.gameEnd(roundsPlayed);
 
         System.out.println("\nFinal scores:");
         for (int i = 0; i < state.playerCount(); i++) {
             System.out.println(state.playerName(i) + ": " + state.score(i));
+        }
+
+        int finalWinner = state.leadingPlayerIndex();
+        if (finalWinner >= 0) {
+            System.out.println("Final winner: " + state.playerName(finalWinner));
+        }
+        if (targetScore > 0) {
+            System.out.println("Target score: " + targetScore + ", rounds played: " + roundsPlayed);
         }
 
         if (!noSave) {
@@ -109,13 +131,14 @@ public class Main {
     }
 
     private static void printUsage() {
-        System.out.println("Usage: java -jar target/uno-cli-1.0.0.jar [--bots N] [--games N] [--human] [--quiet] [--seed N]");
+        System.out.println("Usage: java -jar target/uno-cli-1.0.0.jar [--bots N] [--games N] [--target-score N] [--human] [--quiet] [--seed N]");
         System.out.println("       java -jar target/uno-cli-1.0.0.jar --history");
         System.out.println("       java -jar target/uno-cli-1.0.0.jar --wins");
         System.out.println("       java -jar target/uno-cli-1.0.0.jar --high-scores");
         System.out.println("Options:");
-        System.out.println("  --no-save        run a game without saving history");
-        System.out.println("  --db JDBC_URL    use a custom H2 JDBC URL");
+        System.out.println("  --target-score N  stop multi-round play when a player reaches N points");
+        System.out.println("  --no-save         run a game without saving history");
+        System.out.println("  --db JDBC_URL     use a custom H2 JDBC URL");
     }
 
     private static void printRecentGames(List<RecentGameReport> games) {

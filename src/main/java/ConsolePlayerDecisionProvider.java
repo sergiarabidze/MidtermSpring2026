@@ -27,4 +27,11 @@ public class ConsolePlayerDecisionProvider implements PlayerDecisionProvider {
         }
         return BotStrategy.chooseBotColor(state.hand(playerIndex));
     }
+
+    public boolean shouldCallUno(GameState state, int playerIndex, String playedCard) {
+        if (!state.isHuman(playerIndex)) {
+            return true;
+        }
+        return ConsoleInput.askYesNo(scanner, "You have one card left. Call UNO? y/n: ");
+    }
 }

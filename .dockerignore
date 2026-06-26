@@ -9,3 +9,7 @@ out/
 assignment4.patch
 assignment5.patch
 apply_assignment5.ps1
+*.mv.db
+*.trace.db
+apply_final_project.ps1
+final_project.patch
